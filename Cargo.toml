@@ -1,0 +1,51 @@
+[package]
+name = "mded"
+version = "0.1.0-alpha.1"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[dependencies]
+libc = "0.2.191"
+memchr = "2.8.4"
+memmap2 = "0.9.12"
+png = "0.18.1"
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+rustybuzz = "0.20.1"
+swash = "0.2.10"
+tiny-skia = "0.12.0"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+notify = "9.0.0"
+ropey = "1.6.1"
+serde = { version = "1.0.230", features = ["derive"] }
+spellbook = "0.4.2"
+syntect = { version = "5.3.0", default-features = false, features = ["default-fancy"] }
+toml = "1.2.3"
+unicode-segmentation = "1.14.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+smithay-client-toolkit = "0.21.1"
+wayland-client = "0.31.15"
+wayland-protocols = { version = "0.32.13", features = ["client", "staging", "unstable"] }
+xkbcommon = "0.9.0"
+zbus = "5.19.0"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Only the parts used: default features would also link CloudKit, CoreData, CoreImage,
+# Metal and CoreVideo, which cost launch time.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSString", "NSAttributedString", "NSNotification", "NSObject", "NSRange", "NSGeometry", "NSValue", "NSUserDefaults", "NSURL", "NSRunLoop", "NSThread", "objc2-core-foundation"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSView", "NSWindow", "NSEvent", "NSCursor", "NSPasteboard", "NSTextInputClient", "NSTrackingArea", "NSGraphics", "NSRunningApplication", "NSPanel", "NSSavePanel", "NSOpenPanel", "NSMenu", "NSMenuItem", "objc2-core-foundation", "objc2-quartz-core"] }
+objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "CALayer", "CATransaction", "objc2-core-foundation"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGImage", "CGDataProvider", "CGColorSpace"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes", "CFDictionary", "CFNumber", "CFString"] }
+objc2-io-surface = { version = "0.3", default-features = false, features = ["std", "IOSurfaceRef", "IOSurfaceTypes", "objc2-core-foundation", "libc"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+debug = 1
+
+[profile.dev]
+opt-level = 1
