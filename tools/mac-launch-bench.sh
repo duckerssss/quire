@@ -5,7 +5,7 @@
 #   tools/mac-launch-bench.sh BINARY FILE [RUNS]
 B="$1"; F="$2"; N="${3:-5}"
 for i in $(seq "$N"); do
-    pkill -x mded 2>/dev/null; sleep 0.5
+    pkill -x quire 2>/dev/null; sleep 0.5
     perl -MTime::HiRes=time -e '
         my ($b, $f) = @ARGV;
         $ENV{MDED_TRACE} = 1;
@@ -23,4 +23,4 @@ for i in $(seq "$N"); do
         printf "pre-main %5.1f ms   first frame %6.1f ms\n", ($main - $t) * 1000, ($ff_wall - $t) * 1000;
     ' "$B" "$F"
 done
-pkill -x mded 2>/dev/null
+pkill -x quire 2>/dev/null

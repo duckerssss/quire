@@ -90,7 +90,7 @@ pub fn open_url(url: &str) {
                 let _ = child.wait();
             });
         }
-        Err(e) => eprintln!("mded: cannot open {url}: {e}"),
+        Err(e) => eprintln!("quire: cannot open {url}: {e}"),
     }
 }
 
@@ -112,4 +112,62 @@ pub fn resolve_link(link: &str, file: Option<&Path>) -> Option<String> {
         Some(d) => d.join(p).to_string_lossy().into_owned(),
         None => link.to_string(),
     })
+}
+
+/// Broken-down local time for `t` (localtime_r on Unix, localtime_s on Windows).
+pub fn local_tm(t: libc::time_t, out: &mut libc::tm) {
+    // SAFETY: both pointers are valid for the call.
+    unsafe {
+        #[cfg(unix)]
+        libc::localtime_r(&t, out);
+        #[cfg(windows)]
+        libc::localtime_s(out, &t);
+    }
+}
+
+/// The user's home folder: $HOME, or %USERPROFILE% on Windows.
+pub fn home_dir() -> Option<std::path::PathBuf> {
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .filter(|v| !v.is_empty())
+        .map(std::path::PathBuf::from)
+}
+
+/// Where config.toml's folder lives: $XDG_CONFIG_HOME or ~/.config; %APPDATA% on Windows.
+pub fn config_base() -> Option<std::path::PathBuf> {
+    #[cfg(windows)]
+    if let Some(d) = std::env::var_os("APPDATA").filter(|v| !v.is_empty()) {
+        return Some(d.into());
+    }
+    std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()).map(Into::into).or_else(|| home_dir().map(|h| h.join(".config")))
+}
+
+/// Where remembered state lives: $XDG_STATE_HOME or ~/.local/state; %LOCALAPPDATA% on Windows.
+pub fn state_base() -> Option<std::path::PathBuf> {
+    #[cfg(windows)]
+    if let Some(d) = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+        return Some(d.into());
+    }
+    std::env::var_os("XDG_STATE_HOME").filter(|v| !v.is_empty()).map(Into::into).or_else(|| home_dir().map(|h| h.join(".local/state")))
+}
+
+/// Data folder: $XDG_DATA_HOME or ~/.local/share; %LOCALAPPDATA% on Windows.
+pub fn data_base() -> Option<std::path::PathBuf> {
+    #[cfg(windows)]
+    if let Some(d) = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+        return Some(d.into());
+    }
+    std::env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()).map(Into::into).or_else(|| home_dir().map(|h| h.join(".local/share")))
+}
+
+/// `base/quire`. The app was called mded before: an old `base/mded` folder is moved here once.
+pub fn app_dir(base: &std::path::Path) -> std::path::PathBuf {
+    let new = base.join("quire");
+    if !new.exists() {
+        let old = base.join("mded");
+        if old.is_dir() {
+            let _ = std::fs::rename(&old, &new);
+        }
+    }
+    new
 }

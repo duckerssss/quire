@@ -4,6 +4,9 @@
 //! large file, then hand control to the platform loop. The full parse and fallback-font
 //! discovery start after the first frame is committed.
 
+// Windows: a GUI program, so no console window opens next to it (see attach_console).
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 // The contract carries fields and variants for later phases (source editor, IME,
 // paste); they are filled in by the backend but not read yet.
 #[allow(dead_code)]
@@ -42,7 +45,7 @@ const PREFIX_WANT: usize = 16 * 1024;
 /// costs 1-5 ms warm and far more under memory pressure; the rest is read on the parse
 /// thread.
 const HEAD_BYTES: usize = 64 * 1024;
-const WELCOME: &str = "# Quire\n\nNo file opened. Run `mded FILE.md`.\n";
+const WELCOME: &str = "# Quire\n\nNo file opened. Run `quire FILE.md`.\n";
 
 struct Args {
     bench: bool,
@@ -57,7 +60,7 @@ struct Args {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: mded [--bench] [--png OUT.png [--scroll N] [--size WxH] [--scale S]] \
+        "usage: quire [--bench] [--png OUT.png [--scroll N] [--size WxH] [--scale S]] \
          [--theme dark|light] [FILE]"
     );
     std::process::exit(2)
@@ -114,7 +117,7 @@ fn to_string(bytes: Vec<u8>) -> String {
 }
 
 fn die_io(path: &Path, e: std::io::Error) -> ! {
-    eprintln!("mded: {}: {e}", path.display());
+    eprintln!("quire: {}: {e}", path.display());
     std::process::exit(1)
 }
 
@@ -212,6 +215,8 @@ fn view_opts(scale: f32, light_arg: Option<bool>, cfg: &config::Config) -> ViewO
 
 fn main() {
     let t0 = util::start_clock();
+    #[cfg(windows)]
+    attach_console();
     let mut args = parse_args();
     if args.file.is_none() && args.png.is_none() {
         args.file = last_file();
@@ -238,7 +243,7 @@ fn main() {
     };
     util::trace("parse");
     if let Some(e) = &cfg_err {
-        eprintln!("mded: {e}");
+        eprintln!("quire: {e}");
     }
     let opts = view_opts(1.0, args.light, &cfg);
     let mut view = View::new(opts.clone());
@@ -305,9 +310,9 @@ fn main() {
         notes_rx: None,
         toast: None,
     };
-    let wopts = WindowOpts { title, app_id: "mded".into(), w: args.size.0, h: args.size.1 };
+    let wopts = WindowOpts { title, app_id: "quire".into(), w: args.size.0, h: args.size.1 };
     if let Err(e) = platform::run(wopts, &mut app) {
-        eprintln!("mded: {e}");
+        eprintln!("quire: {e}");
         std::process::exit(1);
     }
 }
@@ -321,14 +326,14 @@ fn load_fonts(cfg: &config::Config) -> Text {
     let (sans, mono) = (nonempty(&cfg.view.font), nonempty(&cfg.view.mono_font));
     let r = Text::new(sans, mono).or_else(|e| {
         if sans.is_some() || mono.is_some() {
-            eprintln!("mded: fonts: {e}; using defaults");
+            eprintln!("quire: fonts: {e}; using defaults");
             Text::new(None, None)
         } else {
             Err(e)
         }
     });
     let text = r.unwrap_or_else(|e| {
-        eprintln!("mded: fonts: {e}");
+        eprintln!("quire: fonts: {e}");
         std::process::exit(1)
     });
     util::trace("fonts");
@@ -420,7 +425,7 @@ fn render_png(args: &Args, mut text: Text, src: &str, t0: u64) {
     }
     let t_draw1 = util::now_ns();
     if let Err(e) = util::write_png(out, &buf, w, h) {
-        eprintln!("mded: png: {e}");
+        eprintln!("quire: png: {e}");
         std::process::exit(1);
     }
     eprintln!(
@@ -583,7 +588,7 @@ impl Mded {
                     let src: Arc<str> = match std::fs::read(&path) {
                         Ok(bytes) => Arc::from(to_string(bytes)),
                         Err(e) => {
-                            eprintln!("mded: {}: {e}", path.display());
+                            eprintln!("quire: {}: {e}", path.display());
                             return;
                         }
                     };
@@ -1902,7 +1907,7 @@ impl Mded {
 
     /// Ctrl+Shift+S: system save dialog (also used for untitled files when enabled).
     fn save_as(&mut self, p: &mut dyn Platform) {
-        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+        let home = util::home_dir().unwrap_or_else(|| PathBuf::from("."));
         let sug = self.file.clone().unwrap_or_else(|| home.join("untitled.md"));
         self.ensure_portal(p).save_file(&sug);
     }
@@ -1914,7 +1919,7 @@ impl Mded {
         if self.file.is_none() {
             // Untitled: ~/untitled.md, untitled-2.md, ...
             self.ensure_editor();
-            let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+            let home = util::home_dir().unwrap_or_else(|| PathBuf::from("."));
             let path = (1..1000)
                 .map(|n| home.join(if n == 1 { "untitled.md".to_string() } else { format!("untitled-{n}.md") }))
                 .find(|p| !p.exists());
@@ -1929,7 +1934,7 @@ impl Mded {
                 ed.buf.mark_saved();
                 self.mtime = file_mtime(&path);
             }
-            Err(e) => eprintln!("mded: save {}: {e}", path.display()),
+            Err(e) => eprintln!("quire: save {}: {e}", path.display()),
         }
         self.update_title(p);
     }
@@ -2422,10 +2427,8 @@ impl App for Mded {
 }
 
 fn side_state_file() -> Option<PathBuf> {
-    let base = std::env::var_os("XDG_STATE_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))?;
-    Some(base.join("mded/sidebar"))
+    let base = util::state_base()?;
+    Some(util::app_dir(&base).join("sidebar"))
 }
 
 /// Saved sidebar state: (open, width). Hidden on first launch.
@@ -2549,4 +2552,16 @@ fn last_file() -> Option<PathBuf> {
 
 fn pos_file() -> Option<PathBuf> {
     side_state_file().map(|f| f.with_file_name("positions"))
+}
+
+/// Windows GUI programs have no console: when started from one (for --bench, --png,
+/// errors), print to it anyway.
+#[cfg(windows)]
+fn attach_console() {
+    unsafe extern "system" {
+        fn AttachConsole(pid: u32) -> i32;
+    }
+    const ATTACH_PARENT_PROCESS: u32 = u32::MAX;
+    // SAFETY: plain Win32 call; failing (no parent console) is fine.
+    unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
 }

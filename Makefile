@@ -1,6 +1,6 @@
 # Convenience wrapper around cargo. `make` builds the release binary.
 PREFIX ?= $(HOME)/.local
-BIN := target/release/mded
+BIN := target/release/quire
 
 .PHONY: all build bench install uninstall clean
 
@@ -13,11 +13,11 @@ bench: build
 	python3 tools/bench.py $(BIN)
 
 install: build
-	install -Dm755 $(BIN) $(DESTDIR)$(PREFIX)/bin/mded
-	install -Dm644 mded.desktop $(DESTDIR)$(PREFIX)/share/applications/mded.desktop
+	install -Dm755 $(BIN) $(DESTDIR)$(PREFIX)/bin/quire
+	install -Dm644 quire.desktop $(DESTDIR)$(PREFIX)/share/applications/quire.desktop
 
 uninstall:
-	rm -f $(DESTDIR)$(PREFIX)/bin/mded $(DESTDIR)$(PREFIX)/share/applications/mded.desktop
+	rm -f $(DESTDIR)$(PREFIX)/bin/quire $(DESTDIR)$(PREFIX)/share/applications/quire.desktop
 
 clean:
 	cargo clean

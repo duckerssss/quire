@@ -211,11 +211,12 @@ fn trash(path: &Path) -> Result<(), String> {
         }
         return std::fs::rename(path, to).map_err(|e| e.to_string());
     }
+    #[cfg(windows)]
+    {
+        return trash_windows(path);
+    }
     #[allow(unreachable_code)]
-    let data = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
-        .ok_or("no home directory")?;
+    let data = crate::util::data_base().ok_or("no home directory")?;
     let files = data.join("Trash/files");
     let info = data.join("Trash/info");
     std::fs::create_dir_all(&files).map_err(|e| e.to_string())?;
@@ -239,7 +240,7 @@ fn chrono_like_now() -> String {
     unsafe {
         let t = libc::time(std::ptr::null_mut());
         let mut tm: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&t, &mut tm);
+        crate::util::local_tm(t, &mut tm);
         format!(
             "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}",
             tm.tm_year + 1900,
@@ -920,7 +921,7 @@ impl Mded {
 
 fn shellexpand_home(v: &str) -> String {
     match v.strip_prefix("~/") {
-        Some(rest) => std::env::var("HOME").map(|h| format!("{h}/{rest}")).unwrap_or_else(|_| v.to_string()),
+        Some(rest) => crate::util::home_dir().map(|h| h.join(rest).to_string_lossy().into_owned()).unwrap_or_else(|| v.to_string()),
         None => v.to_string(),
     }
 }
@@ -935,4 +936,25 @@ mod tests {
         find_tags("# Heading\nsome #idea and #Work/Plan, not a#b\n`#code`\n```\n#nope\n```\n(#paren)", &mut v);
         assert_eq!(v, vec!["idea", "work/plan", "paren"]);
     }
+}
+
+/// Windows: move to the Recycle Bin (SHFileOperationW with undo).
+#[cfg(windows)]
+fn trash_windows(path: &Path) -> Result<(), String> {
+    use windows_sys::Win32::UI::Shell::{SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FO_DELETE, SHFILEOPSTRUCTW};
+    // Double-NUL-terminated list of one path.
+    let from: Vec<u16> = path.as_os_str().to_string_lossy().encode_utf16().chain([0, 0]).collect();
+    let mut op = SHFILEOPSTRUCTW {
+        hwnd: std::ptr::null_mut(),
+        wFunc: FO_DELETE,
+        pFrom: from.as_ptr(),
+        pTo: std::ptr::null(),
+        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT) as u16,
+        fAnyOperationsAborted: 0,
+        hNameMappings: std::ptr::null_mut(),
+        lpszProgressTitle: std::ptr::null(),
+    };
+    // SAFETY: `op` points at valid buffers for the call.
+    let r = unsafe { SHFileOperationW(&mut op) };
+    if r == 0 { Ok(()) } else { Err(format!("could not move to the Recycle Bin (error {r})")) }
 }

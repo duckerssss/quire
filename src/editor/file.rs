@@ -6,7 +6,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 /// Write the buffer to `path` atomically: write a temp file in the same directory
-/// (".name.mded-XXXX"), fsync it, copy the old file's permissions, rename over `path`,
+/// (".name.quire-XXXX"), fsync it, copy the old file's permissions, rename over `path`,
 /// fsync the directory. Follows a symlink at `path` (writes the target). On error the
 /// original file is untouched and the temp file is removed.
 pub fn save_atomic(path: &Path, buf: &Buffer) -> io::Result<()> {
@@ -30,7 +30,7 @@ pub fn write_atomic<'a>(path: &Path, chunks: impl Iterator<Item = &'a [u8]>) -> 
     // Create a fresh temp file; retry a few names if one exists.
     let mut tries = 0u32;
     let (tmp, mut file) = loop {
-        let tmp = dir.join(format!(".{name}.mded-{:08x}", temp_suffix(tries)));
+        let tmp = dir.join(format!(".{name}.quire-{:08x}", temp_suffix(tries)));
         match OpenOptions::new().write(true).create_new(true).open(&tmp) {
             Ok(f) => break (tmp, f),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists && tries < 16 => tries += 1,
@@ -128,7 +128,7 @@ mod tests {
             .unwrap()
             .filter_map(|e| e.ok())
             .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|n| n.contains(".mded-"))
+            .filter(|n| n.contains(".quire-"))
             .collect()
     }
 

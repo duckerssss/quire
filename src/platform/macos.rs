@@ -370,7 +370,7 @@ fn scale_file() -> Option<std::path::PathBuf> {
     let base = std::env::var_os("XDG_STATE_HOME")
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/state")))?;
-    Some(base.join("mded/mac-scale"))
+    Some(crate::util::app_dir(&base).join("mac-scale"))
 }
 
 // ------------------------------------------------------------------ menus

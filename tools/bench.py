@@ -2,7 +2,7 @@
 """Startup benchmark for mded.
 
 Usage: python3 tools/bench.py [EXE] [-n RUNS] [--files FILE...]
-EXE defaults to target/release/mded (relative to the project root).
+EXE defaults to target/release/quire (relative to the project root).
 
 Runs `EXE --bench FILE` repeatedly. mded prints to stderr:
     commit  <ms since its own t0> <CLOCK_MONOTONIC ns>
@@ -73,7 +73,7 @@ def main():
     ap.add_argument("--files", nargs="+", default=["sample.md", "bible.md"],
                     help="markdown files (default: sample.md bible.md)")
     ap.add_argument("exe", nargs="?", default=os.path.join(ROOT, "target", "release", "mded"),
-                    help="mded binary (default: target/release/mded)")
+                    help="mded binary (default: target/release/quire)")
     a = ap.parse_args()
     a.exe = os.path.abspath(a.exe)
     if not os.access(a.exe, os.X_OK):

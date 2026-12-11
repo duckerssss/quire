@@ -9,7 +9,7 @@
 //!   editor/            source editor: rope buffer + undo, soft-wrapped mono view, IME
 //!   edit/              editing helpers on top of editor/: formatting, lists, pairs, vim
 //!   spell.rs, export.rs  optional modules (spellcheck, HTML export)
-//!   config.rs, state.rs  ~/.config/mded/config.toml, ~/.local/state/mded/state.toml
+//!   config.rs, state.rs  ~/.config/quire/config.toml, ~/.local/state/quire/state.toml
 //!   view.rs, view/     rendered markdown view: lazy layout, draw, scroll, selection,
 //!                      tables, images, code highlighting
 //!   md.rs, md/incr.rs  pulldown-cmark -> flat Block list + source map, incremental reparse

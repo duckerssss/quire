@@ -1,4 +1,4 @@
-//! Remembered state: ~/.local/state/mded/state.toml ($XDG_STATE_HOME respected): recent
+//! Remembered state: ~/.local/state/quire/state.toml ($XDG_STATE_HOME respected): recent
 //! files, per-file position and mode, sidebar open/tab/width, last window size. Written
 //! atomically on quit / tab close (and at most every 10 s otherwise). Owned by the
 //! `config` builder. OS-independent.

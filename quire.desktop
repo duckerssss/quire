@@ -2,9 +2,9 @@
 Type=Application
 Name=Quire
 Comment=Fast markdown notes and editor
-Exec=mded %f
+Exec=quire %f
 Icon=text-markdown
 Terminal=false
 MimeType=text/markdown;text/x-markdown;
 Categories=Utility;TextEditor;
-StartupWMClass=mded
+StartupWMClass=quire

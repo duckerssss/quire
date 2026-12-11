@@ -196,7 +196,7 @@ mod imp {
     }
 }
 
-/// Per-user cache directory (the font path cache lives in `<dir>/mded/fonts`).
+/// Per-user cache directory (the font path cache lives in `<dir>/quire/fonts`).
 pub fn cache_dir() -> Option<PathBuf> {
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     #[cfg(target_os = "windows")]

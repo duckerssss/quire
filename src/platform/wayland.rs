@@ -442,7 +442,7 @@ impl State {
             match SlotPool::new(bw as usize * bh as usize * 4 * 2, &self.shm) {
                 Ok(p) => self.pool = Some(p),
                 Err(e) => {
-                    eprintln!("mded: shm pool: {e}");
+                    eprintln!("quire: shm pool: {e}");
                     return;
                 }
             }
@@ -463,7 +463,7 @@ impl State {
                     bufs.push(Buf { buffer, w: bw, h: bh, stale: Some(full) });
                     idx = Some(bufs.len() - 1);
                 }
-                Err(e) => eprintln!("mded: shm buffer: {e}"),
+                Err(e) => eprintln!("quire: shm buffer: {e}"),
             }
         }
         let Some(i) = idx else {

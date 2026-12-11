@@ -223,7 +223,28 @@ fn choose(req: Req) -> Option<PathBuf> {
     }
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+/// Windows: the "apps use light theme" registry value, polled every 2 s.
+#[cfg(windows)]
+fn follow_scheme(tx: std::sync::mpsc::Sender<PortalMsg>, waker: Arc<dyn Waker>) {
+    let mut last = super::windows::system_dark();
+    if tx.send(PortalMsg::ColorScheme(last)).is_err() {
+        return;
+    }
+    waker.wake();
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let now = super::windows::system_dark();
+        if now != last {
+            last = now;
+            if tx.send(PortalMsg::ColorScheme(now)).is_err() {
+                return;
+            }
+            waker.wake();
+        }
+    }
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 fn follow_scheme(tx: std::sync::mpsc::Sender<PortalMsg>, waker: Arc<dyn Waker>) {
     let _ = tx.send(PortalMsg::ColorScheme(None));
     waker.wake();
@@ -240,7 +261,7 @@ fn choose(req: Req) -> Option<PathBuf> {
     use std::collections::HashMap;
     use zbus::zvariant::{OwnedValue, Value};
     let conn = session()?;
-    let token = format!("mded{}", std::process::id() ^ std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos()));
+    let token = format!("quire{}", std::process::id() ^ std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos()));
     let sender = conn.unique_name()?.as_str().trim_start_matches(':').replace('.', "_");
     let req_path = format!("/org/freedesktop/portal/desktop/request/{sender}/{token}");
     let request = zbus::blocking::Proxy::new(&conn, DEST, req_path.as_str(), "org.freedesktop.portal.Request").ok()?;

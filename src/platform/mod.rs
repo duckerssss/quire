@@ -1,5 +1,6 @@
 //! OS layer. The app talks to the window only through `Platform` and receives
-//! everything through `App`. Backends: wayland.rs (Linux, sctk). Later: macos.rs, windows.rs.
+//! everything through `App`. Backends: wayland.rs (Linux, sctk), macos.rs (AppKit),
+//! windows.rs (Win32).
 
 use crate::api::{CursorShape, Event, Rect, Waker};
 use crate::gfx::Canvas;
@@ -9,6 +10,8 @@ use std::sync::Arc;
 pub mod wayland;
 #[cfg(target_os = "macos")]
 pub mod macos;
+#[cfg(windows)]
+pub mod windows;
 /// xdg-desktop-portal (color scheme, file chooser). Owned by the `config` builder.
 pub mod portal;
 
@@ -72,7 +75,11 @@ pub fn run(opts: WindowOpts, app: &mut dyn App) -> Result<(), String> {
     {
         macos::run(opts, app)
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    #[cfg(windows)]
+    {
+        windows::run(opts, app)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     {
         let _ = (opts, app);
         Err("no platform backend for this OS yet".into())

@@ -1,4 +1,4 @@
-//! ~/.config/mded/config.toml ($XDG_CONFIG_HOME respected): serde + toml. Every field has a
+//! ~/.config/quire/config.toml ($XDG_CONFIG_HOME respected): serde + toml. Every field has a
 //! default, unknown keys are ignored, a broken file falls back to defaults plus an error
 //! message (shown in the status bar). The file is not created until the user changes a
 //! setting. Owned by the `config` builder. OS-independent (paths via env vars).
@@ -168,11 +168,8 @@ pub const FIELDS: &[FieldDesc] = &[
 
 /// Path of config.toml (None if no home directory).
 pub fn path() -> Option<PathBuf> {
-    let base = std::env::var_os("XDG_CONFIG_HOME")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
-    Some(base.join("mded/config.toml"))
+    let base = crate::util::config_base()?;
+    Some(crate::util::app_dir(&base).join("config.toml"))
 }
 
 /// Read config.toml. Missing file = defaults, no error. Parse error = defaults + message.

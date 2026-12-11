@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build Quire.app (binary: mded) for macOS and zip it. Run on a Mac with Rust (rustup) and the Xcode
+# Build Quire.app (binary: quire) for macOS and zip it. Run on a Mac with Rust (rustup) and the Xcode
 # command line tools installed.
 #
 #   tools/build-mac.sh            # Intel + Apple Silicon + universal zips
@@ -29,9 +29,9 @@ bundle() { # name binary
     app="$DIST/$1/Quire.app"
     rm -rf "$DIST/$1"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-    cp "$2" "$app/Contents/MacOS/mded"
+    cp "$2" "$app/Contents/MacOS/quire"
     # Drop debug symbols (they name the build machine's paths); smaller too.
-    strip -S -x "$app/Contents/MacOS/mded"
+    strip -S -x "$app/Contents/MacOS/quire"
     # Icons are compiled into the binary; ship their licence with it.
     cp assets/LICENSE-icons LICENSE "$app/Contents/Resources/"
     cat > "$app/Contents/Info.plist" <<EOF
@@ -44,7 +44,7 @@ bundle() { # name binary
   <key>CFBundleIdentifier</key><string>dev.quire.app</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
-  <key>CFBundleExecutable</key><string>mded</string>
+  <key>CFBundleExecutable</key><string>quire</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -69,8 +69,8 @@ EOF
     echo "built $DIST/quire-macos-$1.zip"
 }
 
-I=${CARGO_TARGET_DIR:-target}/x86_64-apple-darwin/release/mded
-A=${CARGO_TARGET_DIR:-target}/aarch64-apple-darwin/release/mded
+I=${CARGO_TARGET_DIR:-target}/x86_64-apple-darwin/release/quire
+A=${CARGO_TARGET_DIR:-target}/aarch64-apple-darwin/release/quire
 case "$which" in
     intel) build x86_64-apple-darwin; bundle intel "$I" ;;
     arm) build aarch64-apple-darwin; bundle arm "$A" ;;
@@ -79,9 +79,9 @@ case "$which" in
         build aarch64-apple-darwin
         bundle intel "$I"
         bundle arm "$A"
-        lipo -create -output "$DIST/mded-universal" "$I" "$A"
-        bundle universal "$DIST/mded-universal"
-        rm -f "$DIST/mded-universal"
+        lipo -create -output "$DIST/quire-universal" "$I" "$A"
+        bundle universal "$DIST/quire-universal"
+        rm -f "$DIST/quire-universal"
         ;;
     *) echo "usage: $0 [all|intel|arm]" >&2; exit 2 ;;
 esac

@@ -5,7 +5,7 @@
 - **~10 ms** from launch to first frame on Linux, even for a 4.4 MB file (the whole King James Bible).
 - **~18 MB** of memory with a note open. One 10 MB binary, no Electron, no web view, no GTK or Qt, no GPU required.
 - Notes library with folders, tags, pins and daily notes; tabs; outline; rendered view with a full source editor (optional vim keys); 15 colour schemes.
-- Native on **Linux (Wayland)** and **macOS (Intel and Apple Silicon)**. Early alpha.
+- Native on **Linux (Wayland)**, **Windows** and **macOS (Intel and Apple Silicon)**. Early alpha.
 
 > Status: **0.1 "Folio", early alpha.** It works and it is fast, but expect rough edges and
 > breaking changes. Back up your notes.
@@ -27,8 +27,9 @@ create. Concretely:
   fontconfig query, and everything else (the rest of the document, the notes library,
   fallback fonts, spellcheck) loads after the window is already showing.
 - **It links almost nothing.** The Linux binary links `libc`, `libm`, `libgcc_s` and
-  `libxkbcommon`, and talks Wayland directly. On macOS it uses AppKit and Core Animation
-  only for the window; text is shaped and drawn by Quire itself.
+  `libxkbcommon`, and talks Wayland directly. On Windows it is plain Win32 and GDI, with
+  only system DLLs. On macOS it uses AppKit and Core Animation only for the window; text
+  is shaped and drawn by Quire itself.
 - **Large files stay cheap.** Layout is lazy: only visible blocks are laid out, heights of
   the rest are estimated and corrected as you scroll, so a 31,000-verse document opens as
   fast as a shopping list.
@@ -105,6 +106,8 @@ issue** and we will measure it.
   xkbcommon, xdg-desktop-portal dark mode and optional file dialogs.
 - macOS: native menu bar and right-click menus, Cmd shortcuts, IME and dead keys,
   dark mode, Retina.
+- Windows: plain Win32, per-monitor DPI, IME, native right-click menus, dark title bar,
+  Recycle Bin for deleted notes. No installer, no runtime to install.
 
 ## Install
 
@@ -115,11 +118,15 @@ Download from the [Releases](../../releases) page.
 ```sh
 tar xf quire-*-linux-x86_64.tar.gz
 cd quire-*-linux-x86_64
-./install.sh            # installs ~/.local/bin/mded and a desktop entry
+./install.sh            # installs ~/.local/bin/quire and a desktop entry
 ```
 
 Needs a Wayland compositor and `libxkbcommon`. The binary was built on a current
 Linux system (glibc 2.44); on older distros build from source.
+
+**Windows (x86_64):** download the Windows zip, unzip it and run `Quire.exe`. Nothing to
+install. The exe is not signed yet, so SmartScreen may warn: choose **More info**, then
+**Run anyway**. Settings live in `%APPDATA%\quire`.
 
 **macOS:** download the Intel or Apple Silicon zip, unzip it and drag **Quire.app** to
 Applications. The app is not notarized yet, so the first time right-click it and choose
@@ -129,23 +136,23 @@ Silicon build is cross-compiled and not yet tested on real hardware: reports wel
 **From source** (Rust 1.85+):
 
 ```sh
-cargo build --release          # binary: target/release/mded
+cargo build --release          # binary: target/release/quire
 tools/install.sh               # Linux: install for the current user
 tools/build-mac.sh intel|arm   # macOS: build Quire.app and a zip in dist/
+tools/build-windows.sh         # Windows: cross-build the zip from Linux (mingw-w64)
 ```
 
 ## Usage
 
 ```
-mded [FILE.md]                       open a file (no argument: reopen the last one)
-mded --theme dark|light FILE.md
-mded --png OUT.png [--size WxH] [--scale S] FILE.md   headless render to PNG
-mded --bench FILE.md                 print first-frame times and exit
+quire [FILE.md]                       open a file (no argument: reopen the last one)
+quire --theme dark|light FILE.md
+quire --png OUT.png [--size WxH] [--scale S] FILE.md   headless render to PNG
+quire --bench FILE.md                 print first-frame times and exit
 ```
 
-The command is still called `mded` (Quire's working name) in this alpha.
 
-Settings live in `~/.config/mded/config.toml` and in the settings screen (`Ctrl+,` /
+Settings live in `~/.config/quire/config.toml` and in the settings screen (`Ctrl+,` /
 `⌘,`); changes apply live. Set `MDED_TRACE=1` to print per-stage startup times.
 
 ### Keys
@@ -188,8 +195,9 @@ pre-release suffix, e.g. `v0.1.0-alpha.1`.
 Rust, about 22k lines. Markdown parsing with `pulldown-cmark`, text shaping with
 `rustybuzz`, glyph rasterizing with `swash`, shapes with `tiny-skia`, syntax highlighting
 with `syntect`, spellcheck with `spellbook`. Only `src/platform/` talks to the OS:
-`wayland.rs` (smithay-client-toolkit) on Linux and `macos.rs` (AppKit via `objc2`, frames
-handed to Core Animation through IOSurfaces) on macOS. Everything else draws into an RGBA
+`wayland.rs` (smithay-client-toolkit) on Linux, `windows.rs` (raw Win32 via `windows-sys`,
+frames blitted with GDI) on Windows and `macos.rs` (AppKit via `objc2`, frames handed to
+Core Animation through IOSurfaces) on macOS. Everything else draws into an RGBA
 buffer and is OS-independent.
 
 ## Licences

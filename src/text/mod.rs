@@ -254,7 +254,7 @@ pub struct Text {
 }
 
 fn cache_file() -> Option<PathBuf> {
-    fontdb::cache_dir().map(|d| d.join("mded").join("fonts"))
+    fontdb::cache_dir().map(|d| d.join("quire").join("fonts"))
 }
 
 /// Parse the font cache. Returns None on any mismatch or missing file.
@@ -322,7 +322,7 @@ fn is_joiner(c: char) -> bool {
 }
 
 impl Text {
-    /// Fast path: font file paths from the cache (~/.cache/mded/fonts on Linux), files
+    /// Fast path: font file paths from the cache (~/.cache/quire/fonts on Linux), files
     /// mmapped lazily. Slow path on cache miss: fontdb::resolve (fontconfig via fc-match).
     pub fn new(sans: Option<&str>, mono: Option<&str>) -> Result<Text, String> {
         let sans = sans.unwrap_or("sans-serif");
@@ -400,7 +400,7 @@ impl Text {
             }
         }
         // Nothing readable: the font files vanished after the cache was written.
-        let mut face = face.unwrap_or_else(|| panic!("mded: no usable font file (tried {:?})", self.refs[i].path));
+        let mut face = face.unwrap_or_else(|| panic!("quire: no usable font file (tried {:?})", self.refs[i].path));
         face.embolden = style.bold() && face.rb.weight().to_number() < 600;
         face.skew = style.italic() && !face.rb.is_italic() && !face.rb.is_oblique();
         self.faces[i] = Some(face);
@@ -415,7 +415,7 @@ impl Text {
         let (tx, rx) = std::sync::mpsc::channel();
         self.fallback_rx = Some(rx);
         let primary: Vec<FaceRef> = self.refs.to_vec();
-        let spawned = std::thread::Builder::new().name("mded-fonts".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("quire-fonts".into()).spawn(move || {
             let mut out = Vec::new();
             for r in fontdb::fallbacks() {
                 if primary.contains(&r) {
@@ -762,7 +762,7 @@ mod tests {
     #[test]
     fn cache_roundtrip() {
         let dir = std::env::temp_dir().join(format!("mded-fontcache-test-{}", std::process::id()));
-        let path = dir.join("mded").join("fonts");
+        let path = dir.join("quire").join("fonts");
         // Any existing file works for the stat check; use this source file.
         let file = PathBuf::from(file!()).canonicalize().unwrap_or_else(|_| PathBuf::from("/etc/hostname"));
         let r = FaceRef { path: file, index: 2 };

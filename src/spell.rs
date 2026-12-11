@@ -15,9 +15,7 @@ pub struct Spell {
 
 fn dirs() -> Vec<PathBuf> {
     let mut v = Vec::new();
-    let data = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
+    let data = crate::util::data_base();
     if let Some(d) = data {
         v.push(d.join("hunspell"));
     }

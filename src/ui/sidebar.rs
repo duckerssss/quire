@@ -783,8 +783,8 @@ fn fmt_date(secs: u64) -> String {
         let mut b: libc::tm = std::mem::zeroed();
         let s = secs as libc::time_t;
         let n = libc::time(std::ptr::null_mut());
-        libc::localtime_r(&s, &mut a);
-        libc::localtime_r(&n, &mut b);
+        crate::util::local_tm(s, &mut a);
+        crate::util::local_tm(n, &mut b);
         (a, b)
     };
     let same_year = tm.tm_year == now.tm_year;
